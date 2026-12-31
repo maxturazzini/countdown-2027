@@ -35,7 +35,9 @@ const test=location.hash==='#prova';
 const m=location.hash.match(/^#t=(\d+)/);const target=m?Date.now()+m[1]*1000:test?Date.now()+15000:new Date(2027,0,1,0,0,0).getTime();
 const $=id=>document.getElementById(id);
 const lines=["Con molta calma e senza alcuna fretta.","Risiko: si gioca solo se abbiamo voglia di litigare.","La tombola no. Vi vogliamo bene, ma non fino a quel punto.","Le lenticchie portano soldi. Fate il bis.","Chi conquista la Kamchatka sparecchia.","Qualcuno tenga d'occhio la magnum di bollicine.","Il cotechino non si discute.","Se parte il Risiko, parte anche la musica."];
-let ac=null,last=null,done=false;
+let ac=null,last=null,done=false,rint=0;
+// Rintocco di campana: parziali sovrapposte con coda lunga.
+function bell(){[[392,.35],[784,.18],[1176,.1],[1640,.05]].forEach(([f,v])=>beep(f,2.4,v));boom()}
 function beep(f,d,v=.2){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g).connect(ac.destination);g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d)}
 $('b').onclick=async()=>{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
  try{await document.documentElement.requestFullscreen()}catch(e){}
@@ -58,6 +60,8 @@ function frame(n){x.clearRect(0,0,W,H);
 requestAnimationFrame(frame);
 function tick(){const s=Math.max(0,Math.ceil((target-Date.now())/1000));if(s!==last){last=s;const t=$('t');
  if(s===0){if(!done){done=true;ps=[];$('h').textContent='Buon anno a tutti';t.className='done';t.textContent='2027';$('p').textContent='Brindisi! E poi le lenticchie.';[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,1.2,.25),i*160))}}
+ else if(s<=36){const n=Math.min(12,Math.floor((36-s)/3)+1);$('h').textContent='Rintocco '+n+' di 12';t.className='last';t.textContent=n;
+  $('p').textContent='Un chicco a rintocco. '+'\u25CF'.repeat(n)+'\u25CB'.repeat(12-n)+' Mezzanotte tra '+s+' s';if(n!==rint){rint=n;bell()}}
  else if(s<=10){$('h').textContent='Tutti insieme';t.className='last';t.textContent=s;$('p').textContent='';beep(s<=3?880:587,.25)}
  else{const z=v=>String(v).padStart(2,'0');t.textContent=z(s/3600|0)+':'+z((s/60|0)%60)+':'+z(s%60);$('p').textContent=s<=60?'In piedi, bicchieri pieni.':lines[(s/20|0)%lines.length]}}
 }
@@ -70,7 +74,7 @@ const stages=[
 [900,'23:45','Trenino','Tutti sul trenino','La locomotiva è il Maestro. Si accettano vagoni.'],
 [600,'23:50','Bicchieri','Meno dieci','Trovate un bicchiere e qualcuno da abbracciare.'],
 [330,'23:54','Final Countdown','The Final Countdown','Bottiglie in mano, tappi ancora dentro.'],
-[60,'23:59','Coro','Ultimo minuto','Silenzio in sala: il conto lo fa il coro, a quattro voci.']];
+[60,'23:59','12 chicchi','Preparate 12 chicchi','Dodici rintocchi, uno ogni 3 secondi: un chicco a rintocco.']];
 for(const s of stages){const li=document.createElement('li');li.textContent=s[1]+' '+s[2];$('tl').append(li)}
 let shown=null,hide;
 function stageTick(){const left=Math.ceil((target-Date.now())/1000);let cur=-1;stages.forEach((s,i)=>{if(left<=s[0])cur=i});
