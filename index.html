@@ -36,10 +36,15 @@ const m=location.hash.match(/^#t=(\d+)/);const target=m?Date.now()+m[1]*1000:tes
 const $=id=>document.getElementById(id);
 const lines=["Con molta calma e senza alcuna fretta.","Risiko: si gioca solo se abbiamo voglia di litigare.","La tombola no. Vi vogliamo bene, ma non fino a quel punto.","Le lenticchie portano soldi. Fate il bis.","Chi conquista la Kamchatka sparecchia.","Qualcuno tenga d'occhio la magnum di bollicine.","Il cotechino non si discute.","Se parte il Risiko, parte anche la musica."];
 let ac=null,last=null,done=false,rint=0;
+// Voce (ElevenLabs): un numero per lingua, da 12 a 1, a tagli dello stesso file.
+const voice=new Audio('https://elevenlabsusercontent.com/database/workspace/dd5e9ac8764e464e88c5f2a9b6fe4c74/content_generation/zgcIk4wznEuS66qHFpBY/Vr6itFAU8vMDKnWi2bkj/content.mp3?Expires=1798848000&KeyName=assets-cdn-key-1&Signature=-iij_DIMT0KhO_KdABvUjEJc97Q=');voice.preload='auto';
+const cuts=[0,1.41,2.68,3.71,5.24,7.22,8.2,9.12,10.64,12.06,13.2,14.77,15.3];
+const langs=['inglese','francese','spagnolo','tedesco','portoghese','giapponese','cinese','russo','arabo','greco','hindi','italiano'];
+let stop;function say(n){voice.muted=false;voice.currentTime=cuts[n-1];voice.play().catch(()=>{});clearTimeout(stop);stop=setTimeout(()=>voice.pause(),(cuts[n]-cuts[n-1])*1000)}
 // Rintocco di campana: parziali sovrapposte con coda lunga.
-function bell(){[[392,.35],[784,.18],[1176,.1],[1640,.05]].forEach(([f,v])=>beep(f,2.4,v));boom()}
+function bell(){[[392,.16],[784,.08],[1176,.05],[1640,.02]].forEach(([f,v])=>beep(f,2.4,v));boom()}
 function beep(f,d,v=.2){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g).connect(ac.destination);g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d)}
-$('b').onclick=async()=>{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
+$('b').onclick=async()=>{voice.muted=true;voice.play().then(()=>voice.pause()).catch(()=>{});ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
  try{await document.documentElement.requestFullscreen()}catch(e){}
  try{await navigator.wakeLock.request('screen')}catch(e){}
  $('b').hidden=true};
@@ -60,8 +65,8 @@ function frame(n){x.clearRect(0,0,W,H);
 requestAnimationFrame(frame);
 function tick(){const s=Math.max(0,Math.ceil((target-Date.now())/1000));if(s!==last){last=s;const t=$('t');
  if(s===0){if(!done){done=true;ps=[];$('h').textContent='Buon anno a tutti';t.className='done';t.textContent='2027';$('p').textContent='Brindisi! E poi le lenticchie.';[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,1.2,.25),i*160))}}
- else if(s<=36){const n=Math.min(12,Math.floor((36-s)/3)+1);$('h').textContent='Rintocco '+n+' di 12';t.className='last';t.textContent=n;
-  $('p').textContent='Un chicco a rintocco. '+'\u25CF'.repeat(n)+'\u25CB'.repeat(12-n)+' Mezzanotte tra '+s+' s';if(n!==rint){rint=n;bell()}}
+ else if(s<=36){const n=Math.min(12,Math.floor((36-s)/3)+1);$('h').textContent='Rintocco '+n+' di 12';t.className='last';t.textContent=13-n;
+  $('p').textContent=(13-n)+' in '+langs[n-1]+'. Un chicco! '+'\u25CF'.repeat(n)+'\u25CB'.repeat(12-n)+' Mezzanotte tra '+s+' s';if(n!==rint){rint=n;bell();say(n)}}
  else if(s<=10){$('h').textContent='Tutti insieme';t.className='last';t.textContent=s;$('p').textContent='';beep(s<=3?880:587,.25)}
  else{const z=v=>String(v).padStart(2,'0');t.textContent=z(s/3600|0)+':'+z((s/60|0)%60)+':'+z(s%60);$('p').textContent=s<=60?'In piedi, bicchieri pieni.':lines[(s/20|0)%lines.length]}}
 }
